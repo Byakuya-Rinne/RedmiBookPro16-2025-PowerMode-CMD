@@ -1,0 +1,4 @@
+# 按现有文件原样保存：脚本/文档 LF，批处理 CRLF
+* text=auto eol=lf
+# 批处理必须保持 CRLF（LF 换行下 goto 标签可能找不到）
+*.cmd text eol=crlf

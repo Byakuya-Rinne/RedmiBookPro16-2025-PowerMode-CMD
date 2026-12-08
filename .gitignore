@@ -1,0 +1,7 @@
+# 运行期产物：由脚本自动生成，因机而异
+log/
+auto-state.txt
+charge-limit-code.txt
+
+# ZCode 工具目录（诊断草稿 / 方案稿）
+.zcode/
