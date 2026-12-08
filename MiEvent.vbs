@@ -12,20 +12,27 @@
 ' Idempotent & stateless: every run re-reads current AC state.
 ' Logs (same formats as the old daemons, ASCII only):
 '   log\PerfAuto.log / log\ChargeGuard.log, 128KB -> tail-200 rotation.
-' NOTE: hardcoded paths (scheduled-task context), do not rename
-' the folder. WSH cannot parse UTF-8 BOM -> keep this file ASCII.
+' All paths derive from this script's own folder (no hardcoded
+' install dir). Moving the folder only needs a re-run of
+' Setup-EventMode.ps1, because the scheduled tasks store absolute
+' paths. WSH cannot parse UTF-8 BOM -> keep this file ASCII.
 ' ============================================================
 Option Explicit
 On Error Resume Next
 
-Const BASE = "D:\Software\PowerMode"
 Const PERF_LOG = "PerfAuto.log"
 Const CHARGE_LOG = "ChargeGuard.log"
-Const CODE_FILE = "D:\Software\PowerMode\charge-limit-code.txt"
-Const STATE_FILE = "D:\Software\PowerMode\auto-state.txt"
 
 Dim g_fso
 Set g_fso = CreateObject("Scripting.FileSystemObject")
+
+' Scheduled tasks start with the current directory = System32, so
+' plain relative paths would break: anchor everything on the script
+' location (= install folder).
+Dim BASE, CODE_FILE, STATE_FILE
+BASE = g_fso.GetParentFolderName(WScript.ScriptFullName)
+CODE_FILE = BASE & "\charge-limit-code.txt"
+STATE_FILE = BASE & "\auto-state.txt"
 
 ' ---------- logging ----------
 Sub LogTo(fileName, msg)

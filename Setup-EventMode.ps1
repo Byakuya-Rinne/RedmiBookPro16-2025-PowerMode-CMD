@@ -14,7 +14,10 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     exit
 }
 
-$dir = 'D:\Software\PowerMode'
+# 本脚本所在目录 = 安装目录（不写死路径；挪动文件夹后重跑本安装器即可，
+# MiEvent.vbs 自身按所在目录定位）
+$dir = $PSScriptRoot
+$vbs = Join-Path $dir 'MiEvent.vbs'
 if (-not (Test-Path "$dir\log")) { New-Item -ItemType Directory -Path "$dir\log" | Out-Null }
 Start-Transcript -Path "$dir\log\Setup-EventMode.log" -Append | Out-Null
 
@@ -26,7 +29,7 @@ $evtClass  = Get-CimClass -Namespace Root/Microsoft/Windows/TaskScheduler -Class
 $evtTrig   = New-CimInstance -CimClass $evtClass -ClientOnly -Property @{ Subscription = $eventSub }
 $logonTrig = New-ScheduledTaskTrigger -AtLogOn
 $action    = New-ScheduledTaskAction -Execute 'wscript.exe' `
-    -Argument '//B //nologo "D:\Software\PowerMode\MiEvent.vbs" full'
+    -Argument ('//B //nologo "{0}" full' -f $vbs)
 # 电池条件必须显式关（默认值会拒跑/杀掉任务——ChargeGuard 事故的根源）
 $settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
@@ -43,7 +46,7 @@ try {
 # 注意：RepetitionDuration 不能用 [TimeSpan]::MaxValue——PS5.1 渲染为 P99999999D，
 # 超出任务 XML schema 上限（约 1067 万天），注册会静默失败。用 3650 天代替。
 $hbAction  = New-ScheduledTaskAction -Execute 'wscript.exe' `
-    -Argument '//B //nologo "D:\Software\PowerMode\MiEvent.vbs" heartbeat'
+    -Argument ('//B //nologo "{0}" heartbeat' -f $vbs)
 $hbTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
     -RepetitionInterval (New-TimeSpan -Minutes 60) -RepetitionDuration (New-TimeSpan -Days 3650)
 $hbSettings = New-ScheduledTaskSettingsSet -DontStopIfGoingOnBatteries `
